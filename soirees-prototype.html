@@ -2538,10 +2538,13 @@ var qrcode = function() {
 
     // la maison, en haut
     ctx.font = `700 ${Math.round(W * 0.036)}px ${police}`;
-    ctx.fillText(String(s.maison).toUpperCase(), P, P * 1.15);
+    // Dans une story, Instagram recouvre le haut et le bas de l'image avec ses propres boutons :
+    // rien d'important ne doit s'y trouver.
+    const haut = format === "story" ? Math.round(H * 0.15) : P * 1.15;
+    ctx.fillText(String(s.maison).toUpperCase(), P, haut);
 
     // le bloc principal, calé vers le bas
-    const bas = format === "affiche" ? H - P * 4.6 : H - P * (format === "story" ? 3.4 : 2.2);
+    const bas = format === "affiche" ? H - P * 4.6 : format === "story" ? H - Math.round(H * 0.24) : H - P * 2.2;
     const tTitre = Math.round(W * (String(s.titre).length > 18 ? 0.105 : 0.13));
     ctx.font = `800 ${tTitre}px ${police}`;
     const lt = lignes(ctx, s.titre, W - 2 * P);
@@ -2581,7 +2584,7 @@ var qrcode = function() {
       ctx.fillText(String(s.lien).replace(/^https?:\/\//, ""), P, qy + t * 0.55); ctx.globalAlpha = 1;
     } else {
       ctx.font = `600 ${Math.round(W * 0.034)}px ${police}`; ctx.globalAlpha = .9;
-      ctx.fillText("Réservation : " + String(s.lien).replace(/^https?:\/\//, ""), P, H - P * (format === "story" ? 2.4 : 1.4)); ctx.globalAlpha = 1;
+      ctx.fillText("Réservation : " + String(s.lien).replace(/^https?:\/\//, ""), P, format === "story" ? H - Math.round(H * 0.21) : H - P * 1.4); ctx.globalAlpha = 1;
     }
     return cv;
   }
@@ -2592,6 +2595,7 @@ var qrcode = function() {
     try { await navigator.clipboard.writeText(t); return true; }
     catch (e) { try { const z = $("p-legende"); z.focus(); z.select(); return document.execCommand("copy"); } catch (x) { return false; } }
   }
+  async function copierTexte(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
   const lienWhatsApp = (t) => "https://wa.me/?text=" + encodeURIComponent(t);
   const lienFacebook = (u) => "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u);
   const horodatage = () => new Intl.DateTimeFormat("fr-CH", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date());
@@ -2668,8 +2672,11 @@ var qrcode = function() {
     } else if (x.sorte === "image") {
       $("p-aide").textContent = "L’affiche est fabriquée ici. Le texte part dans le presse-papiers : Instagram et Facebook ne l’acceptent pas autrement.";
       etapes(["Choisissez une couleur, ou ajoutez une photo.", "Touchez « Partager l’image » et choisissez Instagram ou Facebook.", "Collez le texte dans la légende, publiez."]);
+      if (x.k === "story") etapes(["Choisissez une couleur, ou ajoutez une photo.", "Touchez « Partager l’image » et choisissez Instagram, puis Story.",
+        "Dans Instagram, ajoutez l’autocollant « Lien » et collez l’adresse de réservation : un lien écrit dans l’image ne se touche pas.", "Publiez."]);
       await fabriquerImage();
       bouton("Partager l’image", "", partager);
+      if (x.k === "story") bouton("Copier le lien de réservation", "ghost", async () => { toast((await copierTexte(S.lien)) ? "Lien copié : collez-le dans l’autocollant « Lien »." : "Copie impossible."); });
       bouton("Télécharger", "ghost", telecharger);
       if (x.k === "post") bouton("Partager le lien sur Facebook", "ghost", async () => { await copier($("p-legende").value); window.open(lienFacebook(S.lien), "_blank", "noopener"); retour("Texte copié, partage Facebook ouvert sur votre lien."); });
     } else {
@@ -2681,10 +2688,11 @@ var qrcode = function() {
     }
   }
   async function partager() {
-    const texte = $("p-legende").value, copie = await copier(texte);
+    const story = enCours.action.k === "story";
+    const texte = $("p-legende").value, copie = story ? await copierTexte(S.lien) : await copier(texte);
     const f = enCours.fichier;
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], text: texte, title: S.titre }); retour("Image partagée." + (copie ? " Le texte est dans le presse-papiers : collez-le dans la légende." : "")); }
+      try { await navigator.share({ files: [f], text: texte, title: S.titre }); retour("Image partagée." + (!copie ? "" : story ? " Le lien de réservation est dans le presse-papiers : collez-le dans l’autocollant « Lien »." : " Le texte est dans le presse-papiers : collez-le dans la légende.")); }
       catch (e) { retour(e && e.name === "AbortError" ? "Partage annulé." : "Le partage n’a pas abouti : téléchargez l’image à la place."); }
       return;
     }
