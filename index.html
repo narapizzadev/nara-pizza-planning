@@ -1436,6 +1436,8 @@
            n'apparaît que si la page existe : tous les établissements n'ont
            pas tous les outils. -->
       <a id="navStock" class="mainnav-out hidden" href="stock.html"><span class="mainnav-ico">📦</span>Stock</a>
+      <a id="navTemperatures" class="mainnav-out hidden" href="temperatures.html"><span class="mainnav-ico">🌡️</span>Températures</a>
+      <a id="navNettoyage" class="mainnav-out hidden" href="nettoyage.html"><span class="mainnav-ico">🧽</span>Nettoyage</a>
     </nav>
 
     <main class="layout">
@@ -2409,6 +2411,17 @@
           <h2>Aide et règlement</h2>
           <p class="dv-sub">Consultable à tout moment, même pendant un service.</p>
         </div>
+
+        <article id="dvHygiene" class="dv-rule hidden">
+          <h3>Hygiène</h3>
+          <ul>
+            <li>Relever les frigos et congélateurs, viser les nettoyages du jour.</li>
+          </ul>
+          <div style="margin-top:12px;display:grid;gap:8px">
+            <a id="dvLienTemperatures" class="dv-btn hidden" href="temperatures.html" style="text-decoration:none">🌡️ Températures</a>
+            <a id="dvLienNettoyage" class="dv-btn hidden" href="nettoyage.html" style="text-decoration:none">🧽 Nettoyage</a>
+          </div>
+        </article>
 
         <article class="dv-rule">
           <h3>Règlement interne</h3>
@@ -10437,15 +10450,23 @@ ${currentProfile?.name||""}`;
       renderDrivers()
     });
 
-    /* Journia Stock est une page à part, déposée à côté de celle-ci. On
-       ne montre son entrée que si elle répond. */
-    (async()=>{
-      try{
-        if(typeof fetch!=="function")return;
-        const reponse=await fetch("stock.html",{method:"HEAD",cache:"no-store"});
-        if(reponse.ok)document.getElementById("navStock").classList.remove("hidden")
-      }catch(error){ /* hors ligne, ou module non installé : pas d'entrée */ }
-    })();
+    /* Journia Stock, Températures et Nettoyage sont des pages à part,
+       déposées à côté de celle-ci. On ne montre leur entrée que si elles
+       répondent. Températures et Nettoyage servent aussi aux employés :
+       leur entrée apparaît dans l'onglet Aide de l'espace employé. */
+    [["stock.html",["navStock"]],
+     ["temperatures.html",["navTemperatures","dvLienTemperatures"]],
+     ["nettoyage.html",["navNettoyage","dvLienNettoyage"]]].forEach(([page,ids])=>{
+      (async()=>{
+        try{
+          if(typeof fetch!=="function")return;
+          const reponse=await fetch(page,{method:"HEAD",cache:"no-store"});
+          if(!reponse.ok)return;
+          ids.forEach(id=>document.getElementById(id)?.classList.remove("hidden"));
+          if(ids.length>1)document.getElementById("dvHygiene")?.classList.remove("hidden")
+        }catch(error){ /* hors ligne, ou module non installé : pas d'entrée */ }
+      })()
+    });
 
     document.querySelectorAll(".mainnav-link").forEach(lien=>{
       lien.addEventListener("click",()=>showSection(lien.dataset.vers))
@@ -11170,7 +11191,7 @@ ${currentProfile?.name||""}`;
        Le service worker permet l'ajout a l'ecran d'accueil, l'ouverture en
        plein ecran et la consultation du planning sans reseau.
        ------------------------------------------------------------------- */
-    const APP_VERSION = "2026-11-14-o";
+    const APP_VERSION = "2026-12-01-a";
     document.getElementById("driverAppVersion").textContent=APP_VERSION;
     document.querySelectorAll(".app-version").forEach(el=>{el.textContent=APP_VERSION});
 

@@ -7,7 +7,7 @@
    CACHE_VERSION. C'est ce qui force les telephones a prendre la nouvelle
    version au lieu de servir l'ancienne indefiniment. */
 
-const CACHE_VERSION = "2026-11-14-o";
+const CACHE_VERSION = "2026-12-01-a";
 const CACHE = `journia-${CACHE_VERSION}`;
 
 const SHELL = [
@@ -65,11 +65,17 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       fetch(request, { cache: "no-store" })
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put("./index.html", copy)).catch(() => {});
+          /* Chaque page sous sa propre adresse : avant, stock.html ou
+             temperatures.html ouverts en ligne remplaçaient la copie de
+             secours de index.html. */
+          if (response && response.ok) {
+            const copy = response.clone();
+            const cle = (url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) ? "./index.html" : request;
+            caches.open(CACHE).then(cache => cache.put(cle, copy)).catch(() => {});
+          }
           return response;
         })
-        .catch(() => caches.match("./index.html").then(hit => hit || Response.error()))
+        .catch(() => caches.match(request).then(hit => hit || caches.match("./index.html")).then(hit => hit || Response.error()))
     );
     return;
   }
